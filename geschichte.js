@@ -15,7 +15,7 @@ const geschichte = [
     "frage": "Wo im Schaufenster verstecken sich Annabelles und Stanis’ Weihnachtswünsche?",
     "bild": "Auf dem Weihnachtsplatz",
     "src": [
-      "bilder/1-1.jpg?v=1798317624857559609",
+      "bilder/1-1.jpg?v=1798327257929855177",
       "bilder/1-2.jpg?v=1798317625117990233"
     ]
   },
