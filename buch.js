@@ -1,0 +1,192 @@
+const $ = s => document.querySelector(s)
+const book = $('#book'), contents = $('#contents'), zoom = $('#zoom')
+const mobile = matchMedia('(max-width:740px)')
+let index = 0, turning = false
+const last = geschichte.length*2-1
+
+function page(i){
+  const chapter = geschichte[Math.floor(i/2)]
+  const el = document.createElement('section')
+  if(i%2){
+    el.className='page art'
+    el.innerHTML = '<div class="pictures '+(chapter.src.length===2?'pair':'')+'">'+
+      chapter.src.map(src=>'<img draggable="false" alt="'+chapter.bild+'" src="'+src+'">').join('')+
+      '</div><button aria-label="Bild vergrößern"><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21M7 10H13M10 7V13"/></svg></span></button>'
+    el.querySelector('button').style.position='absolute'
+    el.querySelector('button').style.inset='auto 3% 2% auto'
+    el.onclick=()=>{
+      zoom.querySelector('div').innerHTML=el.firstChild.innerHTML
+      zoom.showModal()
+      zoom.scrollTop=0
+    }
+  }else{
+    el.className='page story'
+    el.innerHTML='<div class="copy">'+chapter.text.map(t=>'<p>'+t+'</p>').join('')+'<strong>'+chapter.frage+'</strong></div>'
+  }
+  return el
+}
+// Measure all chapters together only when the book changes size.
+function fit(){
+  const samples=geschichte.map((_,i)=>page(i*2))
+  for(const sample of samples) sample.classList.add("sample")
+  book.append(...samples)
+  let min=13.5
+  let max=Math.max(min,parseFloat(getComputedStyle(samples[0].firstChild).fontSize))
+  while(max-min>.1){
+    const size=(min+max)/2
+    for(const sample of samples) sample.style.fontSize=size+'px'
+    if(samples.some(sample=>sample.scrollHeight>sample.clientHeight)) max=size
+    else min=size
+  }
+  for(const sample of samples) sample.remove()
+  book.style.fontSize=min+'px'
+}
+function draw(){
+  if(!mobile.matches) index-=index%2
+  book.replaceChildren(page(index))
+  if(!mobile.matches) book.append(page(index+1))
+  $('#prev').disabled=index===0
+  $('#next').disabled=index>=last-(mobile.matches?0:1)
+  Array.from($('#marks').children).forEach((b,i)=>{
+    if(i===Math.floor(index/2)) b.setAttribute('aria-current','page')
+    else b.removeAttribute('aria-current')
+  })
+  book.setAttribute('aria-label',geschichte[Math.floor(index/2)].titel+(mobile.matches?(index%2?', Bild':', Text'):''))
+}
+function turn(direction){
+  const dest=index+direction*(mobile.matches?1:2)
+  if(turning || dest<0 || dest>last)return
+  const old=index
+  index=dest
+  draw()
+  turning=true
+  const forward=direction>0
+  const leaf=document.createElement('div')
+  leaf.className='leaf'
+  leaf.inert=true
+  const front=page(old+(!mobile.matches && forward?1:0))
+  const back=page(dest+(!mobile.matches && !forward?1:0))
+  if(!mobile.matches){
+    book.append(page(old+(forward?0:1)))
+    back.classList.add('back')
+    leaf.append(front,back)
+  }else leaf.append(forward?front:back)
+  book.append(leaf)
+  const frames=[{transform:'rotateY(0deg)'},{transform:'rotateY('+(mobile.matches?-100:-180*direction)+'deg)'}]
+  if(mobile.matches&&!forward)frames.reverse()
+  leaf.animate(frames,{duration:650,easing:'ease-in-out'}).onfinish=()=>{
+    turning=false
+    draw()
+  }
+}
+geschichte.forEach((c,i)=>{
+  for(const target of [contents,$('#marks')]){
+    const b=document.createElement('button')
+    b.textContent=target===contents?(i+1)+' · '+c.titel:'✦'
+    b.title=c.titel
+    b.setAttribute('aria-label',c.titel)
+    b.onclick=()=>{contents.close();index=i*2;draw()}
+    target.append(b)
+  }
+})
+$('#menu').onclick=()=>contents.showModal()
+document.querySelectorAll('dialog').forEach(d=>{
+  d.querySelector('button').onclick=()=>d.close()
+  d.onclick=e=>{if(e.target===d)d.close()}
+})
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('#full').style.visibility='hidden'
+$('#prev').onclick=()=>turn(-1)
+$('#next').onclick=()=>turn(1)
+document.onkeydown=e=>{
+  if(document.querySelector('dialog[open]'))return
+  if(e.key==='ArrowRight')turn(1)
+  if(e.key==='ArrowLeft')turn(-1)
+}
+let start
+book.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null
+book.ontouchend=e=>{
+  if(!start)return
+  const dx=start.clientX-e.changedTouches[0].clientX
+  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(start.clientY-e.changedTouches[0].clientY))turn(Math.sign(dx))
+  start=null
+}
+mobile.onchange=draw
+new ResizeObserver(fit).observe(book)
+draw()
+
+// Fixed seed keeps the pen strokes stable when resizing.
+function winter(){
+  const canvas=$('canvas'), ctx=canvas.getContext('2d')
+  const w=innerWidth,h=innerHeight
+  canvas.width=w*2
+  canvas.height=h*2
+  ctx.scale(2,2)
+  let seed=5
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  ctx.lineJoin='round'
+  ctx.lineCap='round'
+  ctx.strokeStyle='#28241f'
+  ctx.fillStyle='#28241f'
+  for(let i=0;i<w*h/3400;i++){
+    const x=rand()*w,y=rand()*h
+    ctx.globalAlpha=.3+rand()*.5
+    if(i%13===0){
+      const size=6+rand()*9
+      ctx.beginPath()
+      for(let j=0;j<16;j++){
+        const r=j%2?size*.18:j%4?size*.55:size
+        ctx.lineTo(x+r*Math.cos(j*Math.PI/8),y+r*Math.sin(j*Math.PI/8))
+      }
+      ctx.closePath()
+      ctx.stroke()
+    }else ctx.fillRect(x,y,1.4,1.4)
+  }
+  function fir(x,height){
+    ctx.save()
+    ctx.translate(x,h-height+12)
+    ctx.scale(height/300,height/300)
+    ctx.fillStyle='#28241f'
+    ctx.fillRect(-3,0,6,300)
+    for(let n=10;n>=0;n--){
+      const y=n*22, width=14+n*6
+      ctx.beginPath()
+      ctx.moveTo(0,y)
+      ctx.lineTo(width,y+42)
+      for(let j=width;j>=-width;j-=4)
+        ctx.lineTo(j,y+41+(j%8===0?8:0)+rand()*8)
+      ctx.closePath()
+      ctx.fillStyle='#28241f'
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(0,y-3)
+      ctx.lineTo(width,y+40)
+      for(let j=width;j>-width;j-=10)
+        ctx.quadraticCurveTo(j-5,y+47+rand()*6,j-10,y+35+rand()*4)
+      ctx.closePath()
+      ctx.fillStyle='#faf6eb'
+      ctx.fill()
+      ctx.stroke()
+      for(let j=-width+5;j<width-4;j+=3){
+        ctx.beginPath()
+        ctx.moveTo(j,y+38)
+        ctx.lineTo(j*.89,y+34-rand()*8*(1-Math.abs(j)/width))
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+  for(const side of [1,-1]){
+    ctx.save()
+    if(side<0){ctx.translate(w,0);ctx.scale(-1,1)}
+    const scale=Math.min(w*.36,h*.55)
+    ctx.globalAlpha=.42
+    for(let i=0;i<8;i++)fir(i*scale*.1,scale*(.78-i*.085)*(.62+rand()*.38))
+    ctx.globalAlpha=1
+    fir(scale*.32,scale*.54)
+    fir(scale*.06,scale*(side>0?1:.86))
+    ctx.restore()
+  }
+}
+winter()
+window.addEventListener('resize',winter)

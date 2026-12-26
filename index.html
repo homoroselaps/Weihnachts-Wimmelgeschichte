@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annabelle und Stanis – Das Geheimnis des Weihnachtssterns</title>
+<link rel="stylesheet" href="stil.css">
+<body>
+<canvas aria-hidden="true"></canvas>
+<header>
+<button id="menu" aria-label="Inhaltsverzeichnis" title="Inhaltsverzeichnis"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg></button>
+<div><small>Annabelle und Stanis</small><h1>Das Geheimnis des Weihnachtssterns</h1></div>
+<button id="full" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+</header>
+<main><div id="book"></div></main>
+<nav>
+<button id="prev" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></svg></button>
+<div id="marks"></div>
+<button id="next" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
+</nav>
+<dialog id="contents"><button class="close" aria-label="Schließen">×</button><h2>Inhaltsverzeichnis</h2></dialog>
+<dialog id="zoom"><button class="close" aria-label="Schließen">×</button><div></div></dialog>
+<script src="geschichte.js"></script><script src="buch.js"></script>
+</body></html>
