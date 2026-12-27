@@ -1,10 +1,17 @@
 const $ = s => document.querySelector(s)
 const book = $('#book'), contents = $('#contents'), zoom = $('#zoom')
 const mobile = matchMedia('(max-width:740px)')
-let index = 0, turning = false
+let index = -1, turning = false
 const last = geschichte.length*2-1
 
 function page(i){
+  if(i===-1){
+    const cover=document.createElement('button')
+    cover.className='cover'
+    cover.innerHTML='<img draggable="false" src="bilder/titel.jpg" alt="Buch öffnen – Das Geheimnis des Weihnachtssterns">'
+    cover.onclick=()=>turn(1)
+    return cover
+  }
   const chapter = geschichte[Math.floor(i/2)]
   const el = document.createElement('section')
   if(i%2){
@@ -42,40 +49,60 @@ function fit(){
   book.style.fontSize=min+'px'
 }
 function draw(){
-  if(!mobile.matches) index-=index%2
+  const closed=index===-1
+  book.classList.toggle('closed',closed)
+  document.body.classList.toggle('title-page',closed)
+  if(!closed && !mobile.matches) index-=index%2
   book.replaceChildren(page(index))
-  if(!mobile.matches) book.append(page(index+1))
-  $('#prev').disabled=index===0
-  $('#next').disabled=index>=last-(mobile.matches?0:1)
+  if(!closed && !mobile.matches) book.append(page(index+1))
+  $('#prev').disabled=closed
+  $('#next').setAttribute('aria-label',closed?'Buch öffnen':atEnd()?'Buch schließen und zum Titel zurückkehren':'Weiter')
   Array.from($('#marks').children).forEach((b,i)=>{
     if(i===Math.floor(index/2)) b.setAttribute('aria-current','page')
     else b.removeAttribute('aria-current')
   })
-  book.setAttribute('aria-label',geschichte[Math.floor(index/2)].titel+(mobile.matches?(index%2?', Bild':', Text'):''))
+  book.setAttribute('aria-label',closed?'Titelbild':geschichte[Math.floor(index/2)].titel+(mobile.matches?(index%2?', Bild':', Text'):''))
+}
+function atEnd(){
+  return index===last-(mobile.matches?0:1)
 }
 function turn(direction){
-  const dest=index+direction*(mobile.matches?1:2)
-  if(turning || dest<0 || dest>last)return
-  const old=index
-  index=dest
-  draw()
-  turning=true
+  if(turning || (index===-1 && direction<0))return
   const forward=direction>0
+  const single=mobile.matches
+  const dest=forward && atEnd() ? -1 : index===-1 ? 0 : Math.max(-1,index+direction*(single?1:2))
+  const old=index
+  const cover=old===-1 || dest===-1
+  turning=true
+  index=dest
+  if(dest!==-1)draw()
   const leaf=document.createElement('div')
   leaf.className='leaf'
   leaf.inert=true
-  const front=page(old+(!mobile.matches && forward?1:0))
-  const back=page(dest+(!mobile.matches && !forward?1:0))
-  if(!mobile.matches){
+  const timing={duration:cover?850:650,easing:'ease-in-out',fill:'both'}
+  if(cover){
+    book.classList.add('opening')
+    leaf.append(page(-1))
+    if(!single){
+      book.firstElementChild.classList.add('back')
+      leaf.append(book.firstElementChild)
+      book.animate([{transform:'translateX(-25%)'},{transform:'none'}],
+        {...timing,direction:dest===-1?'reverse':'normal',fill:'none'})
+    }
+  }else if(single){
+    leaf.append(page(forward?old:dest))
+  }else{
     book.append(page(old+(forward?0:1)))
+    const back=page(dest+(forward?0:1))
     back.classList.add('back')
-    leaf.append(front,back)
-  }else leaf.append(forward?front:back)
+    leaf.append(page(old+(forward?1:0)),back)
+  }
   book.append(leaf)
-  const frames=[{transform:'rotateY(0deg)'},{transform:'rotateY('+(mobile.matches?-100:-180*direction)+'deg)'}]
-  if(mobile.matches&&!forward)frames.reverse()
-  leaf.animate(frames,{duration:650,easing:'ease-in-out'}).onfinish=()=>{
+  const angle=single?-100:cover?-180:-180*direction
+  if(dest===-1 || (single && !forward))timing.direction='reverse'
+  leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+angle+'deg)'}],timing).onfinish=()=>{
     turning=false
+    book.classList.remove('opening')
     draw()
   }
 }
@@ -85,7 +112,7 @@ geschichte.forEach((c,i)=>{
     b.textContent=target===contents?(i+1)+' · '+c.titel:'✦'
     b.title=c.titel
     b.setAttribute('aria-label',c.titel)
-    b.onclick=()=>{contents.close();index=i*2;draw()}
+    b.onclick=()=>{contents.close();if(turning)return; if(index===-1 && i===0)return turn(1);index=i*2;draw()}
     target.append(b)
   }
 })

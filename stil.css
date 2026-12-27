@@ -2,10 +2,7 @@
 body{margin:0;height:100dvh;background:radial-gradient(ellipse at 50% 40%,#faf6eb,#e4dece 65%,#cec5b3);color:#201c18;display:grid;grid-template-rows:auto 1fr auto;font-family:Georgia,'Times New Roman',serif}
 canvas{position:fixed;inset:0;pointer-events:none;z-index:-1}
 header,nav,main,button,#marks{display:flex;align-items:center;justify-content:center}
-header{padding:2.4vh 4vw;justify-content:space-between;text-align:center}
-small{font:bold clamp(10px,1.35vh,15px) Georgia,serif;text-transform:uppercase;letter-spacing:.27em;color:#322d27}
-small:before,small:after{content:'✦';margin:0 12px}
-h1{font-size:clamp(22px,3.8vh,46px);font-weight:bold;margin:.16em 0 0}
+header{padding:1.6vh 4vw;justify-content:space-between}
 button{color:inherit;background:none;border:0;cursor:pointer;font:inherit;padding:0;min-width:42px;height:42px;border-radius:50%}
 button:hover:not(:disabled){background:#30251824}
 button:disabled{opacity:.32;cursor:default}
@@ -16,7 +13,7 @@ nav>button,header button{border:1px solid #2d2925;color:#201d19}
 #marks button:not([aria-current]){font-size:0}
 #marks button:not([aria-current]):after{content:'';width:6px;height:6px;border-radius:50%;background:#37322bbb}
 main{min-height:0}
-#book{position:relative;width:min(92vw,108vh);height:100%;max-height:105vw;perspective:2200px;background:#28231e;border-radius:12px;box-shadow:0 0 0 6px #36312b,0 0 0 8px #100f0d,0 20px 34px #352a2070,0 6px 8px #0007;container-type:size}
+#book{position:relative;width:min(92vw,108vh);height:100%;max-height:105vw;perspective:2200px;--rim:3px;container-type:size}
 .page{position:absolute;inset:0 50% 0 0;background:linear-gradient(100deg,#f7f1e5,#fffdf6 30%,#faf6ec);color:#211e1a;border-radius:8px 0 0 8px;box-shadow:-2px 2px #c7b898,-4px 3px #eee0c2,-5px 5px #ad9773;backface-visibility:hidden}
 .page:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 89%,#7947140a 94%,#44240035);pointer-events:none}
 .art{inset:0 0 0 50%;display:grid;place-items:center;border-radius:0 8px 8px 0;box-shadow:2px 2px #c7b898,4px 3px #eee0c2,5px 5px #ad9773;cursor:zoom-in}
@@ -45,7 +42,7 @@ dialog::backdrop{background:#211e1be6}
 #zoom img+img{margin-top:8px}
 #zoom .close{position:fixed;top:4vh;right:4vw;background:#fff8ea;box-shadow:0 1px 6px #0004}
 @media(max-width:740px){
-header{padding:12px 2vw} h1{font-size:19px}small{font-size:9px;letter-spacing:.13em}small:before,small:after{margin:0 4px}
+header{padding:12px 2vw}
 #book{width:min(91vw,60vh);max-height:none}
 .page,.art{inset:0;border-radius:6px}
 .story{padding:3cqh 7cqw;justify-content:safe center}
@@ -63,3 +60,43 @@ p{margin-bottom:.4em}
 strong:before{margin:.35em auto}
 @media(max-width:740px){.story{padding:3cqh 5.5cqw}.copy{line-height:1.22}p{margin-bottom:.32em}}
 nav>button{background:#fffaf0ed}
+
+/* Contain projected page edges at the viewport, keeping text and zoom scrollable. */
+html,body{overflow:clip}
+/* Keep the board behind the paper, with the same top edge throughout. */
+#book::before{
+  content:'';position:absolute;inset:calc(-1 * var(--rim)) -8px -8px;
+  border-radius:11px;background:#100f0d;pointer-events:none;
+  box-shadow:0 18px 26px #352a2066
+}
+#book.opening::before{left:50%;border-radius:0 11px 11px 0}
+#book.closed::before{
+  inset:0 0 0 50%;transform:translateX(-50%);border-radius:5px 10px 10px 5px;
+  background:#efe4ca;
+  box-shadow:3px 4px #efe4ca,5px 6px #907f69,7px 8px #211d18,8px 18px 26px #352a2066
+}
+#book.opening .leaf .back{
+  box-shadow:-2px 2px #c7b898,-4px 3px #eee0c2,-5px 5px #ad9773,-5px 2.5px 0 5.5px #100f0d;
+  clip-path:inset(-10px 0 -10px -8px)
+}
+.cover,.cover:hover:not(:disabled){
+  position:absolute;inset:0 0 0 50%;width:50%;height:100%;
+  border-radius:5px 10px 10px 5px;background:#171410;
+  box-shadow:0 0 0 var(--rim) #100f0d;
+  backface-visibility:hidden
+}
+.cover img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.cover:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0009,transparent 1%,#fff3 2%,#0007 4%,transparent 6%)}
+.closed .cover{transform:translateX(-50%)}
+.closed{pointer-events:none}
+.closed .cover{pointer-events:auto}
+.title-page #prev,.title-page #marks{visibility:hidden}
+.title-page nav{position:relative}
+.title-page #next{position:absolute;width:auto;border-radius:2em;padding:0 18px;gap:8px}
+.title-page #next:before{content:'Buch öffnen'}
+@media(max-width:740px){
+  #book.closed::before{inset:0;transform:none}
+  #book.opening::before{left:-8px;border-radius:11px}
+  .cover,.cover:hover:not(:disabled){inset:0;width:100%}
+  .closed .cover{transform:none}
+}
