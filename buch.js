@@ -82,6 +82,25 @@ function draw(){
 function atEnd(){
   return index===last-(mobile.matches?0:1)
 }
+async function turnCover(closing){
+  const inside=book.firstElementChild
+  inside.classList.add('back')
+  book.append(coverButton)
+  book.classList.add('opening')
+  // One clock for the hinge, perspective and both faces, even on dropped frames.
+  const start=performance.now()
+  let elapsed=0
+  while(elapsed<1){
+    const eased=elapsed*elapsed*(3-2*elapsed)
+    const progress=closing?1-eased:eased
+    book.style.setProperty('--open',progress)
+    book.classList.toggle('inside',progress>=.5)
+    const now=await new Promise(requestAnimationFrame)
+    elapsed=Math.min(1,Math.max(elapsed,(now-start)/850))
+  }
+  book.classList.remove('opening','inside')
+  book.style.removeProperty('--open')
+}
 async function turn(direction){
   if(turning || (index===-1 && direction<0))return
   const forward=direction>0
@@ -100,41 +119,28 @@ async function turn(direction){
   index=dest
   // On mobile the incoming page covers the current one when going back.
   if(dest!==-1 && (!single || forward))draw()
-  const leaf=document.createElement('div')
-  leaf.className='leaf'
-  leaf.inert=true
-  const timing={duration:cover?850:650,easing:'ease-in-out',fill:'both'}
-  let bookMotion
-  if(cover){
-    book.classList.add('opening')
-    leaf.append(page(-1))
-    if(!single){
-      book.firstElementChild.classList.add('back')
-      leaf.append(book.firstElementChild)
-    }
-    // Keep the outside edge from projecting past its resting position.
-    const closedTransform=getComputedStyle(book).getPropertyValue('--closed-position').trim()
-    bookMotion=book.animate([
-      {transform:closedTransform,perspectiveOrigin:'100% 50%'},
-      {transform:'translateX(0%)',perspectiveOrigin:'0% 50%'}
-    ],{...timing,direction:dest===-1?'reverse':'normal'})
-  }else if(single){
-    leaf.append(page(forward?old:dest))
+  if(cover && !single){
+    await turnCover(dest===-1)
   }else{
-    book.append(page(old+(forward?0:1)))
-    const back=page(dest+(forward?0:1))
-    back.classList.add('back')
-    leaf.append(page(old+(forward?1:0)),back)
+    const leaf=document.createElement('div')
+    leaf.className='leaf'
+    leaf.inert=true
+    if(single){
+      leaf.append(page(cover?-1:forward?old:dest))
+    }else{
+      book.append(page(old+(forward?0:1)))
+      const back=page(dest+(forward?0:1))
+      back.classList.add('back')
+      leaf.append(page(old+(forward?1:0)),back)
+    }
+    book.append(leaf)
+    const angle=single?-90:-180*direction
+    const timing={duration:cover?850:650,easing:'ease-in-out',fill:'both'}
+    if(dest===-1 || (single && !forward))timing.direction='reverse'
+    await leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+angle+'deg)'}],timing).finished
   }
-  book.append(leaf)
-  const angle=single?-90:cover?-180:-180*direction
-  if(dest===-1 || (single && !forward))timing.direction='reverse'
-  leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+angle+'deg)'}],timing).onfinish=()=>{
-    turning=false
-    book.classList.remove('opening')
-    draw()
-    bookMotion?.cancel()
-  }
+  turning=false
+  draw()
 }
 geschichte.forEach((c,i)=>{
   for(const target of [contents,$('#marks')]){

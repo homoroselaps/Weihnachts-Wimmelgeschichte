@@ -93,7 +93,10 @@ html,body{overflow:clip}
   z-index:-1;inset:0;border-radius:6px;box-shadow:var(--paper-edges)
 }
 @media(min-width:741px){
-  #book{--closed-position:translateX(-25%)}
+  #book.closed,#book.opening{
+    transform:translateX(calc(-25% * (1 - var(--open,0))));
+    perspective-origin:calc(100% * (1 - var(--open,0))) 50%
+  }
   #book:is(.closed,.opening)::before{left:calc(50% + var(--edge))}
   #book:is(.closed,.opening)::after{left:50%;border-radius:0 8px 8px 0}
   #book:not(.closed,.opening)::before{left:var(--stack)}
@@ -101,7 +104,14 @@ html,body{overflow:clip}
     border-radius:8px;
     box-shadow:var(--paper-edges),-2px 2px #c7b898,-4px 3px #eee0c2,-5px 5px #ad9773
   }
-  #book.opening .leaf .back{
+  #book.opening.inside > .cover,#book.opening:not(.inside) > .back{visibility:hidden}
+  #book.opening > .cover{
+    transform-origin:left center;pointer-events:none;
+    transform:rotateY(calc(-180deg * var(--open)));
+  }
+  #book.opening > .back{
+    transform-origin:right center;pointer-events:none;
+    transform:rotateY(calc(180deg * (1 - var(--open))));
     box-shadow:-2px 2px #c7b898,-4px 3px #eee0c2,-5px 5px #ad9773,-2.5px 2.5px 0 5.5px #100f0d;
     clip-path:inset(-3px 0 -8px -8px)
   }
@@ -124,13 +134,12 @@ html,body{overflow:clip}
   content:'';position:absolute;inset:0;
   background:linear-gradient(90deg,#0009,transparent 1%,#fff3 2%,#0007 4%,transparent 6%)
 }
-#book.closed{transform:var(--closed-position);pointer-events:none}
+#book.closed{pointer-events:none}
 .closed .cover{pointer-events:auto}
 .title-page #prev,.title-page #marks{visibility:hidden}
 .title-page nav{position:relative}
 .title-page #next{position:absolute;width:auto;border-radius:2em;padding:0 18px;gap:8px}
 .title-page #next:before{content:'Buch öffnen'}
 @media(max-width:740px){
-  #book{--closed-position:translateX(0%)}
   .cover,.cover:hover:not(:disabled){inset:0;width:100%}
 }
