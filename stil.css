@@ -43,7 +43,7 @@ dialog::backdrop{background:#211e1be6}
 #zoom .close{position:fixed;top:4vh;right:4vw;background:#fff8ea;box-shadow:0 1px 6px #0004}
 @media(max-width:740px){
 header{padding:12px 2vw}
-#book{width:min(91vw,60vh);max-height:none}
+#book{width:min(91vw,60vh);max-height:none;perspective-origin:left center}
 .page,.art{inset:0;border-radius:6px}
 .story{padding:3cqh 7cqw;justify-content:safe center}
 .sample{font-size:min(5cqw,3cqh)}

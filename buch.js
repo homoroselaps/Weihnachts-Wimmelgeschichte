@@ -124,7 +124,7 @@ async function turn(direction){
     leaf.append(page(old+(forward?1:0)),back)
   }
   book.append(leaf)
-  const angle=single?-100:cover?-180:-180*direction
+  const angle=single?-90:cover?-180:-180*direction
   if(dest===-1 || (single && !forward))timing.direction='reverse'
   leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+angle+'deg)'}],timing).onfinish=()=>{
     turning=false
