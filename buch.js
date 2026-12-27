@@ -36,9 +36,7 @@ function page(i){
     el.className='page art'
     el.innerHTML = '<div class="pictures '+(chapter.src.length===2?'pair':'')+'">'+
       chapter.src.map(src=>'<img draggable="false" alt="'+chapter.bild+'" src="'+src+'">').join('')+
-      '</div><button aria-label="Bild vergrößern"><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21M7 10H13M10 7V13"/></svg></span></button>'
-    el.querySelector('button').style.position='absolute'
-    el.querySelector('button').style.inset='auto 3% 2% auto'
+      '</div><button aria-label="Bild vergrößern"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21M7 10H13M10 7V13"/></svg></button>'
     el.onclick=()=>{
       zoom.querySelector('div').innerHTML=el.firstChild.innerHTML
       zoom.showModal()
@@ -153,6 +151,7 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.querySelector('button').onclick=()=>d.close()
   d.onclick=e=>{if(e.target===d)d.close()}
 })
+zoom.querySelector('div').onclick=e=>{if(e.target.matches('img'))zoom.close()}
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#full').style.visibility='hidden'
 $('#prev').onclick=()=>turn(-1)

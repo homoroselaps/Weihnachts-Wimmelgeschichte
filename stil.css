@@ -28,7 +28,8 @@ img{display:block;width:auto;height:auto;max-width:100%;margin:auto;border:2px s
 @media(min-width:741px){
 .story{--side:90deg}
 }
-.art span{position:absolute;bottom:2%;right:3%;background:#fffdf6ec;display:grid;place-items:center;border-radius:50%;width:36px;height:36px;box-shadow:0 2px 7px #3214}
+.art button{position:absolute;bottom:2%;right:3%;background:#fffdf6ec;cursor:zoom-in;box-shadow:0 2px 7px #3214}
+.art button:hover:not(:disabled){background:#fffdf6}
 .story{padding:4cqh 4.1cqw;display:flex;flex-direction:column;justify-content:center;overflow:auto}
 .sample{visibility:hidden;font-size:min(3cqh,2.4cqw)}
 p{margin:0 0 .53em}
@@ -43,7 +44,7 @@ dialog::backdrop{background:#211e1be6}
 .close{position:absolute;right:4px;top:4px;font-size:28px}
 #contents button:not(.close){border-radius:0;border-top:1px solid #deceb1;width:100%;justify-content:start;text-align:left}
 #zoom{padding:8px;max-height:94dvh;width:min(95vw,1254px)}
-#zoom img{width:100%}
+#zoom img{width:100%;cursor:zoom-out}
 #zoom img+img{margin-top:8px}
 #zoom .close{position:fixed;top:4vh;right:4vw;background:#fff8ea;box-shadow:0 1px 6px #0004}
 @media(max-width:740px){
