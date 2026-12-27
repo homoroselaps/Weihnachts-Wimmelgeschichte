@@ -23,14 +23,13 @@ async function prepareImages(i){
   clearTimeout(timeout)
 }
 
+const coverButton=document.createElement('button')
+coverButton.className='cover'
+coverButton.setAttribute('aria-label','Buch öffnen – Das Geheimnis des Weihnachtssterns')
+coverButton.onclick=()=>turn(1)
+
 function page(i){
-  if(i===-1){
-    const cover=document.createElement('button')
-    cover.className='cover'
-    cover.innerHTML='<img draggable="false" src="bilder/titel.jpg" alt="Buch öffnen – Das Geheimnis des Weihnachtssterns">'
-    cover.onclick=()=>turn(1)
-    return cover
-  }
+  if(i===-1)return coverButton
   const chapter = geschichte[Math.floor(i/2)]
   const el = document.createElement('section')
   if(i%2){
@@ -107,15 +106,20 @@ async function turn(direction){
   leaf.className='leaf'
   leaf.inert=true
   const timing={duration:cover?850:650,easing:'ease-in-out',fill:'both'}
+  let bookMotion
   if(cover){
     book.classList.add('opening')
     leaf.append(page(-1))
     if(!single){
       book.firstElementChild.classList.add('back')
       leaf.append(book.firstElementChild)
-      book.animate([{transform:'translateX(-25%)'},{transform:'none'}],
-        {...timing,direction:dest===-1?'reverse':'normal',fill:'none'})
     }
+    // Keep the outside edge from projecting past its resting position.
+    const closedTransform=getComputedStyle(book).getPropertyValue('--closed-position').trim()
+    bookMotion=book.animate([
+      {transform:closedTransform,perspectiveOrigin:'100% 50%'},
+      {transform:'translateX(0%)',perspectiveOrigin:'0% 50%'}
+    ],{...timing,direction:dest===-1?'reverse':'normal'})
   }else if(single){
     leaf.append(page(forward?old:dest))
   }else{
@@ -131,6 +135,7 @@ async function turn(direction){
     turning=false
     book.classList.remove('opening')
     draw()
+    bookMotion?.cancel()
   }
 }
 geschichte.forEach((c,i)=>{
@@ -172,7 +177,7 @@ draw()
 // Fixed seed keeps the pen strokes stable when resizing.
 function winter(){
   const canvas=$('canvas'), ctx=canvas.getContext('2d')
-  const w=innerWidth,h=innerHeight
+  const w=canvas.clientWidth,h=canvas.clientHeight
   canvas.width=w*2
   canvas.height=h*2
   ctx.scale(2,2)
@@ -233,7 +238,8 @@ function winter(){
   for(const side of [1,-1]){
     ctx.save()
     if(side<0){ctx.translate(w,0);ctx.scale(-1,1)}
-    const scale=Math.min(w*.36,h*.55)
+    const extra=Math.max(0,h-document.body.clientHeight)
+    const scale=Math.min(w*.36+extra,h*.55)
     ctx.globalAlpha=.42
     for(let i=0;i<8;i++)fir(i*scale*.1,scale*(.78-i*.085)*(.62+rand()*.38))
     ctx.globalAlpha=1
@@ -242,5 +248,4 @@ function winter(){
     ctx.restore()
   }
 }
-winter()
-window.addEventListener('resize',winter)
+new ResizeObserver(winter).observe($('canvas'))
