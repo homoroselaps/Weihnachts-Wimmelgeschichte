@@ -64,13 +64,15 @@ function fit(){
   for(const sample of samples) sample.remove()
   book.style.fontSize=min+'px'
 }
+const shadow=document.createElement('div')
+shadow.className='cover-shadow'
 function draw(){
   const closed=index===-1
   book.classList.toggle('closed',closed)
   document.body.classList.toggle('title-page',closed)
   if(!closed && !mobile.matches) index-=index%2
   book.replaceChildren(page(index))
-  if(!closed && !mobile.matches) book.append(page(index+1))
+  if(!closed && !mobile.matches) book.append(page(index+1),shadow)
   $('#prev').disabled=closed
   $('#next').setAttribute('aria-label',closed?'Buch öffnen':atEnd()?'Buch schließen und zum Titel zurückkehren':'Weiter')
   Array.from($('#marks').children).forEach((b,i)=>{
