@@ -101,7 +101,8 @@ async function turn(direction){
     }
   }
   index=dest
-  if(dest!==-1)draw()
+  // On mobile the incoming page covers the current one when going back.
+  if(dest!==-1 && (!single || forward))draw()
   const leaf=document.createElement('div')
   leaf.className='leaf'
   leaf.inert=true
