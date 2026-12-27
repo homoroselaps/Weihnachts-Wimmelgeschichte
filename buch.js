@@ -4,6 +4,25 @@ const mobile = matchMedia('(max-width:740px)')
 let index = -1, turning = false
 const last = geschichte.length*2-1
 
+// Use the same versioned URLs as the pages, starting with the first spread.
+const illustrations=geschichte.map((chapter,i)=>chapter.src.map(src=>{
+  const image=new Image()
+  image.fetchPriority=i===0?'high':'low'
+  image.src=src
+  return image
+}))
+
+async function prepareImages(i){
+  const images=illustrations[Math.floor(i/2)]
+  let timeout
+  // Keep navigation usable even if an image server stalls.
+  await Promise.race([
+    Promise.allSettled(images.map(image=>image.decode())),
+    new Promise(resolve=>{timeout=setTimeout(resolve,2000)})
+  ])
+  clearTimeout(timeout)
+}
+
 function page(i){
   if(i===-1){
     const cover=document.createElement('button')
@@ -66,7 +85,7 @@ function draw(){
 function atEnd(){
   return index===last-(mobile.matches?0:1)
 }
-function turn(direction){
+async function turn(direction){
   if(turning || (index===-1 && direction<0))return
   const forward=direction>0
   const single=mobile.matches
@@ -74,6 +93,13 @@ function turn(direction){
   const old=index
   const cover=old===-1 || dest===-1
   turning=true
+  if(dest>=0 && (!single || dest%2)){
+    await prepareImages(dest)
+    if(single!==mobile.matches){
+      turning=false
+      return
+    }
+  }
   index=dest
   if(dest!==-1)draw()
   const leaf=document.createElement('div')
