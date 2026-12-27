@@ -71,9 +71,9 @@ nav>button{background:#fffaf0ed}
 html,body{overflow:clip}
 @media(max-width:740px){
   /* Extend only the winter scene beneath browser controls. */
-  html{min-height:100lvh}
+  html{min-height:var(--winter-height,100lvh)}
   body{overflow:visible}
-  canvas{position:absolute;bottom:auto;height:100lvh}
+  canvas{position:absolute;bottom:auto;height:var(--winter-height,100lvh)}
 }
 /* Keep the board behind the paper, with the same top edge throughout. */
 #book{

@@ -174,34 +174,43 @@ mobile.onchange=draw
 new ResizeObserver(fit).observe(book)
 draw()
 
-// Fixed seed keeps the pen strokes stable when resizing.
+function randomSequence(seed){
+  return ()=> (seed=seed*16807%2147483647)/2147483647
+}
+
 function winter(){
   const canvas=$('canvas'), ctx=canvas.getContext('2d')
   const w=canvas.clientWidth,h=canvas.clientHeight
   canvas.width=w*2
   canvas.height=h*2
   ctx.scale(2,2)
-  let seed=5
-  const rand=()=> (seed=seed*16807%2147483647)/2147483647
   ctx.lineJoin='round'
   ctx.lineCap='round'
   ctx.strokeStyle='#28241f'
   ctx.fillStyle='#28241f'
-  for(let i=0;i<w*h/3400;i++){
-    const x=rand()*w,y=rand()*h
-    ctx.globalAlpha=.3+rand()*.5
-    if(i%13===0){
-      const size=6+rand()*9
-      ctx.beginPath()
-      for(let j=0;j<16;j++){
-        const r=j%2?size*.18:j%4?size*.55:size
-        ctx.lineTo(x+r*Math.cos(j*Math.PI/8),y+r*Math.sin(j*Math.PI/8))
+  // Stable sky coordinates. Include stars just beyond the visible edge.
+  const tile=420
+  for(let top=0;top<h+15;top+=tile){
+    for(let left=0;left<w+15;left+=tile){
+      const rand=randomSequence(5+left*7919+top*104729)
+      for(let i=0;i<52;i++){
+        const x=left+rand()*tile,y=top+rand()*tile
+        ctx.globalAlpha=.3+rand()*.5
+        if(i%13===0){
+          const size=6+rand()*9
+          ctx.beginPath()
+          for(let j=0;j<16;j++){
+            const r=j%2?size*.18:j%4?size*.55:size
+            ctx.lineTo(x+r*Math.cos(j*Math.PI/8),y+r*Math.sin(j*Math.PI/8))
+          }
+          ctx.closePath()
+          ctx.stroke()
+        }else ctx.fillRect(x,y,1.4,1.4)
       }
-      ctx.closePath()
-      ctx.stroke()
-    }else ctx.fillRect(x,y,1.4,1.4)
+    }
   }
-  function fir(x,height){
+  function fir(x,height,seed){
+    const rand=randomSequence(seed)
     ctx.save()
     ctx.translate(x,h-height+12)
     ctx.scale(height/300,height/300)
@@ -238,14 +247,28 @@ function winter(){
   for(const side of [1,-1]){
     ctx.save()
     if(side<0){ctx.translate(w,0);ctx.scale(-1,1)}
+    const forest=side>0?100:200
+    const heights=randomSequence(forest)
     const extra=Math.max(0,h-document.body.clientHeight)
     const scale=Math.min(w*.36+extra,h*.55)
     ctx.globalAlpha=.42
-    for(let i=0;i<8;i++)fir(i*scale*.1,scale*(.78-i*.085)*(.62+rand()*.38))
+    for(let i=0;i<8;i++)fir(i*scale*.1,scale*(.78-i*.085)*(.62+heights()*.38),forest+i+1)
     ctx.globalAlpha=1
-    fir(scale*.32,scale*.54)
-    fir(scale*.06,scale*(side>0?1:.86))
+    fir(scale*.32,scale*.54,forest+9)
+    fir(scale*.06,scale*(side>0?1:.86),forest+10)
     ctx.restore()
   }
 }
+// Safari's large viewport can end midway through the bottom toolbar.
+function sizeWinterScene(){
+  const root=document.documentElement
+  const phone=mobile.matches && screen.width===innerWidth && screen.height>screen.width
+  if(phone){
+    root.style.setProperty('--winter-height','max(100lvh, '+screen.height+'px)')
+  }else{
+    root.style.removeProperty('--winter-height')
+  }
+}
+sizeWinterScene()
+window.addEventListener('resize',sizeWinterScene)
 new ResizeObserver(winter).observe($('canvas'))
