@@ -37,8 +37,9 @@ p:first-child::first-letter{font-size:1.65em;line-height:.8;color:#171411}
 strong{display:block;color:#211c17;line-height:1.24}
 strong:before{content:'✦';display:flex;align-items:center;justify-content:center;margin:.55em auto;color:#171411;background:linear-gradient(#463d33,#463d33) left center/39% 1px no-repeat,linear-gradient(#463d33,#463d33) right center/39% 1px no-repeat;width:48%}
 .leaf{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
-.leaf .back{transform:rotateY(180deg);transform-origin:right center}
-.leaf .art.back{transform-origin:left center}
+.sheet{position:absolute;inset:0 0 0 50%;transform-origin:left center;pointer-events:none}
+.sheet.left{inset:0 50% 0 0;transform-origin:right center}
+.sheet .page{inset:0;filter:url(#paper-bend)}
 dialog{background:#fff7e6;color:#231f1a;border:0;border-radius:8px;padding:32px;max-width:95vw}
 dialog::backdrop{background:#211e1be6}
 .close{position:absolute;right:4px;top:4px;font-size:28px}
@@ -58,6 +59,7 @@ body{grid-template-rows:minmax(0,1fr) auto;padding-top:calc(16px + env(safe-area
 nav{gap:6px;padding:13px 0}
 #marks button{min-width:26px}
 .leaf{transform-origin:left}
+.sheet{inset:0}
 }
 canvas{width:100%;height:100%;opacity:.93}
 header button{background:#fffaf0ed}

@@ -103,6 +103,45 @@ async function turnCover(closing){
   book.classList.remove('opening','inside')
   book.style.removeProperty('--open')
 }
+// A smooth displacement across one continuous page. Both edges stay fixed.
+const bendMap=document.createElement('canvas')
+bendMap.width=256
+bendMap.height=1
+const brush=bendMap.getContext('2d')
+for(let x=0;x<bendMap.width;x++){
+  const u=x/(bendMap.width-1)
+  brush.fillStyle='rgb(128,'+Math.round(128*(1-4*u*(1-u)))+',0)'
+  brush.fillRect(x,0,1,1)
+}
+$('#paper-bend feImage').setAttribute('href',bendMap.toDataURL())
+
+async function turnPaper(front,back,forward,single,scrollTop){
+  const sheet=document.createElement('div')
+  sheet.className='sheet'
+  sheet.inert=true
+  book.append(sheet)
+  const curve=$('#paper-bend feDisplacementMap')
+  const width=book.getBoundingClientRect().width/(single?1:2)
+  const start=performance.now()
+  let t=0
+  while(t<1 && sheet.isConnected){
+    const progress=t*t*(3-2*t)
+    const phase=single?(forward?progress:1-progress)/2:progress
+    const returning=!single && phase>=.5
+    const face=returning?back:front
+    const right=single || returning!==forward
+    if(sheet.firstChild!==face){
+      sheet.replaceChildren(face)
+      sheet.classList.toggle('left',!right)
+      if(scrollTop)face.scrollTop=scrollTop
+    }
+    const angle=Math.min(phase,1-phase)*180
+    const bend=Math.sin(phase*2*Math.PI)
+    curve.setAttribute('scale',width*.04*bend)
+    sheet.style.transform='rotateY('+(right?-angle:angle)+'deg) scaleX('+(1-.01*bend*bend)+')'
+    t=Math.max(0,((await new Promise(requestAnimationFrame))-start)/650)
+  }
+}
 async function turn(direction){
   if(turning || (index===-1 && direction<0))return
   const forward=direction>0
@@ -118,28 +157,28 @@ async function turn(direction){
       return
     }
   }
+  const scrollTop=single && forward?book.firstElementChild.scrollTop:0
   index=dest
   // On mobile the incoming page covers the current one when going back.
   if(dest!==-1 && (!single || forward))draw()
-  if(cover && !single){
+  if(!cover){
+    if(single){
+      await turnPaper(page(forward?old:dest),null,forward,true,scrollTop)
+    }else{
+      book.append(page(old+(forward?0:1)))
+      await turnPaper(page(old+(forward?1:0)),page(dest+(forward?0:1)),forward,false)
+    }
+  }else if(!single){
     await turnCover(dest===-1)
   }else{
     const leaf=document.createElement('div')
     leaf.className='leaf'
     leaf.inert=true
-    if(single){
-      leaf.append(page(cover?-1:forward?old:dest))
-    }else{
-      book.append(page(old+(forward?0:1)))
-      const back=page(dest+(forward?0:1))
-      back.classList.add('back')
-      leaf.append(page(old+(forward?1:0)),back)
-    }
+    leaf.append(coverButton)
     book.append(leaf)
-    const angle=single?-90:-180*direction
-    const timing={duration:cover?850:650,easing:'ease-in-out',fill:'both'}
-    if(dest===-1 || (single && !forward))timing.direction='reverse'
-    await leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+angle+'deg)'}],timing).finished
+    await leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-90deg)'}],{
+      duration:850,easing:'ease-in-out',fill:'both',direction:dest===-1?'reverse':'normal'
+    }).finished
   }
   turning=false
   draw()
